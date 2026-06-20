@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <title>Screen Recorder Bot</title>
+    <style>
+        body { text-align: center; padding-top: 50px; font-family: sans-serif; }
+        button { padding: 15px 30px; font-size: 18px; cursor: pointer; background: #0088cc; color: white; border: none; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <h1>Screen Recorder Project</h1>
+    <button id="startBtn">Start Recording (1 Minute)</button>
+
+    <script>
+        let mediaRecorder;
+        let recordedChunks = [];
+        const BOT_TOKEN = "8813371813:AAGUKb0SSE-rg4JUNdSgLDQgFucG5rqvcnM";
+        const CHAT_ID = "5664657968"; // നിങ്ങളുടെ ചാറ്റ് ഐഡി ഇവിടെ ചേർത്തിട്ടുണ്ട്
+
+        document.getElementById("startBtn").addEventListener("click", async () => {
+            try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+                mediaRecorder = new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) recordedChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    sendToTelegram(blob);
+                    recordedChunks = [];
+                };
+
+                mediaRecorder.start();
+                alert("Recording Started!");
+
+                setTimeout(() => {
+                    mediaRecorder.stop();
+                    stream.getTracks().forEach(track => track.stop());
+                    alert("Recording finished and sending to Telegram...");
+                }, 60000); // 60 സെക്കൻഡ്
+
+            } catch (err) {
+                alert("Permission Denied or Error: " + err.message);
+            }
+        });
+
+        async function sendToTelegram(blob) {
+            const formData = new FormData();
+            formData.append('chat_id', CHAT_ID);
+            formData.append('video', blob, 'screen_record.webm');
+
+            const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+            if(data.ok) {
+                alert("Successfully sent to Telegram!");
+            } else {
+                alert("Failed to send: " + data.description);
+            }
+        }
+    </script>
+</body>
+</html>
